@@ -1,0 +1,228 @@
+"use client";
+
+import CustomLoader from "@/components/shared/loader/Loader";
+import {
+  Building2,
+  Camera,
+  DollarSign,
+  Edit,
+  FileText,
+  Headphones,
+  MapPin,
+  Package,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
+
+export default function StudioProfile() {
+  const router = useRouter();
+  const [studioData, setStudioData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    profileViews: 1254,
+    audioPlays: 567,
+    bookings: 23,
+    earnings: 4520,
+  });
+  const [profileCompletion, setProfileCompletion] = useState(0);
+
+  useEffect(() => {
+    fetchStudioData();
+  }, []);
+
+  const fetchStudioData = async () => {
+    try {
+      const response = await api.get("/api/studios/profile");
+      setStudioData(response.data);
+
+      // Calculate profile completion
+      const completedFields = [
+        response.data?.name,
+        response.data?.city,
+        response.data?.state,
+        response.data?.biography,
+        response.data?.services?.length > 0,
+        response.data?.photos?.length > 0,
+        response.data?.audioFile?.url,
+      ].filter(Boolean).length;
+      setProfileCompletion(Math.round((completedFields / 7) * 100));
+    } catch (error) {
+      console.error("Error fetching studio data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen py-20 bg-white">
+        <div className="text-center">
+          <CustomLoader className="w-12 h-12 animate-spin text-yellow-500 mx-auto mb-4" />
+        </div>
+      </div>
+    );
+  }
+
+  const photos = studioData?.photos || [];
+  const services = studioData?.services || [];
+  const audioFile = studioData?.audioFile;
+
+  const profileSections = [
+    {
+      title: "Basic Information",
+      items: [
+        {
+          label: "Studio Name",
+          value: studioData?.name || "Not set",
+          icon: Building2,
+        },
+        {
+          label: "Location",
+          value: `${studioData?.state || "State"}, ${studioData?.city || "City"}`,
+          icon: MapPin,
+        },
+        {
+          label: "Biography",
+          value: studioData?.biography
+            ? `${studioData.biography.substring(0, 100)}...`
+            : "Not set",
+          icon: FileText,
+        },
+      ],
+      editLink: "/dashboard/studio/profile/edit",
+    },
+    {
+      title: "Services",
+      items: [
+        { label: "Total Services", value: services.length, icon: Package },
+        {
+          label: "Price Range",
+          value:
+            services.length > 0
+              ? `$${Math.min(...services.map((s) => parseFloat(s.price)))} - $${Math.max(...services.map((s) => parseFloat(s.price)))}`
+              : "Not set",
+          icon: DollarSign,
+        },
+      ],
+      editLink: "/dashboard/studio/profile/services",
+    },
+    {
+      title: "Media",
+      items: [
+        { label: "Photos", value: `${photos.length}/5 uploaded`, icon: Camera },
+        {
+          label: "Audio Sample",
+          value: audioFile ? "Uploaded" : "Not uploaded",
+          icon: Headphones,
+        },
+      ],
+      editLink: "/dashboard/studio/media",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4 md:p-8">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+          Studio Profile
+        </h1>
+        <p className="text-gray-600">
+          Manage and showcase your studio to attract clients
+        </p>
+      </div>
+
+      {/* Profile Sections */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {profileSections.map((section, sectionIndex) => (
+          <div
+            key={sectionIndex}
+            className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-bold text-gray-900">
+                {section.title}
+              </h3>
+              <Link
+                href={section.editLink}
+                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium"
+              >
+                <Edit className="w-4 h-4" />
+                Edit
+              </Link>
+            </div>
+
+            <div className="space-y-4">
+              {section.items.map((item, itemIndex) => (
+                <div
+                  key={itemIndex}
+                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-white text-gray-600 rounded-lg flex items-center justify-center border border-gray-200">
+                      <item.icon className="w-4 h-4" />
+                    </div>
+                    <span className="text-sm text-gray-700">{item.label}</span>
+                  </div>
+                  <span
+                    className={`capitalize font-medium ${item.value === "Not set" || item.value === "Not uploaded" ? "text-yellow-600" : "text-gray-900"}`}
+                  >
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Quick Actions */}
+      <div className="mt-8">
+        <h3 className="text-lg font-bold text-gray-900 mb-4">Quick Actions</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link
+            href="/dashboard/studio/media"
+            className="p-6 bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-2xl hover:from-blue-100 hover:to-blue-200 transition-all group"
+          >
+            <div className="flex items-center gap-4 mb-3">
+              <div className="w-12 h-12 bg-blue-500 text-white rounded-xl flex items-center justify-center group-hover:bg-blue-600 transition-colors">
+                <Camera className="w-6 h-6" />
+              </div>
+              <div>
+                <h4 className="font-bold text-gray-900">Upload Media</h4>
+                <p className="text-sm text-gray-600">Add photos & audio</p>
+              </div>
+            </div>
+            <p className="text-xs text-gray-500">
+              {photos.length < 5
+                ? `${5 - photos.length} photo slots available`
+                : "Max photos reached"}
+            </p>
+          </Link>
+
+          <Link
+            href="/dashboard/studio/profile/services"
+            className="p-6 bg-gradient-to-r from-green-50 to-green-100 border border-green-200 rounded-2xl hover:from-green-100 hover:to-green-200 transition-all group"
+          >
+            <div className="flex items-center gap-4 mb-3">
+              <div className="w-12 h-12 bg-green-500 text-white rounded-xl flex items-center justify-center group-hover:bg-green-600 transition-colors">
+                <Package className="w-6 h-6" />
+              </div>
+              <div>
+                <h4 className="font-bold text-gray-900">Manage Services</h4>
+                <p className="text-sm text-gray-600">
+                  Update pricing & packages
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-gray-500">
+              {services.length} service{services.length !== 1 ? "s" : ""} listed
+            </p>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
