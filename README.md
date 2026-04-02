@@ -33,8 +33,8 @@ NEXT_PUBLIC_BASE_URL = Your backend base url here
 ### Clone the repository and move the folder
 
 ```bash
-git clone https://github.com/sardarit-bd/gulf-cost-music.git
-cd gulf-cost-music
+git clone https://github.com/ahsan-ul-alam/Traditional-Music-and-Culture.git
+cd Traditional-Music-and-Culture
 ```
 
 
